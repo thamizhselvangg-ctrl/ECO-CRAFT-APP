@@ -1,0 +1,37 @@
+name: Build debug APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Unzip project
+        run: |
+          zip=$(find . -maxdepth 1 -name 'eco-craft-v2*.zip' | head -n 1)
+          if [ -z "$zip" ]; then
+            echo "::error::Upload eco-craft-v2.zip to the repository."
+            exit 1
+          fi
+          unzip -o "$zip" -x '.github/*'
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.9'
+
+      - run: gradle assembleDebug
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: eco-craft-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
